@@ -1,0 +1,13 @@
+# Universal Video Downloader — Python dependencies
+#
+# Core (always required)
+requests>=2.31.0
+
+# yt-dlp — used by Vimeo, Brightcove, Bunny, Cloudflare, HubSpot, HLS, DASH, Generic
+yt-dlp>=2024.1.0
+
+# Optional but recommended: faster HTTP/2 support for requests
+# httpx[http2]>=0.26.0
+
+# Optional: ffmpeg Python bindings (ffmpeg binary still required separately)
+# ffmpeg-python>=0.2.0

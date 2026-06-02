@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Downloader & Player</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2d3348;
+      --text: #e8eaef;
+      --muted: #8b92a8;
+      --accent: #6c8cff;
+      --accent-hover: #8aa3ff;
+      --danger: #ff6b6b;
+      --success: #5dd39e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .wrap { max-width: 960px; margin: 0 auto; }
+
+    header { margin-bottom: 1.75rem; }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.35rem;
+    }
+
+    .form {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .form input {
+      flex: 1;
+      min-width: 220px;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .form input:focus { border-color: var(--accent); }
+    .form input::placeholder { color: var(--muted); }
+
+    .form button {
+      padding: 0.75rem 1.4rem;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .form button:hover:not(:disabled) { background: var(--accent-hover); }
+    .form button:disabled { opacity: 0.55; cursor: wait; }
+
+    .player-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .player-box.empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+      object-fit: contain;
+    }
+
+    .status {
+      margin-top: 0.85rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.25rem;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--success); }
+
+    .meta {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .hints {
+      margin-top: 2rem;
+      padding: 1rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .hints strong { color: var(--text); }
+
+    .spinner {
+      display: inline-block;
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: -0.15rem;
+      margin-right: 0.35rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Video Downloader & Player</h1>
+      <p>Paste a URL — Python downloads it, then plays from your machine.</p>
+    </header>
+
+    <form class="form" id="urlForm">
+      <input
+        type="url"
+        id="urlInput"
+        placeholder="Loom, Vimeo, Twitch, YouTube, Facebook, Twitter/X, Rumble, LinkedIn, Riverside, StreamYard, MP4, m3u8…"
+        autocomplete="url"
+        required
+      />
+      <button type="submit" id="submitBtn">Download &amp; Play</button>
+    </form>
+
+    <div class="player-box empty" id="playerBox">
+      <span>Enter a URL and click Download &amp; Play</span>
+    </div>
+    <p class="status" id="status"></p>
+    <p class="meta" id="meta"></p>
+
+    <div class="hints">
+      <strong>How it works:</strong> The local Python server downloads the video into the
+      <code>downloads/</code> folder, then this page plays that file (no CORS issues).<br />
+      <strong>Start server:</strong> run <code>./run.sh</code> in the project folder — do not open this HTML file directly.
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("urlForm");
+    const urlInput = document.getElementById("urlInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const playerBox = document.getElementById("playerBox");
+    const statusEl = document.getElementById("status");
+    const metaEl = document.getElementById("meta");
+
+    if (location.protocol === "file:") {
+      statusEl.textContent = "Open http://127.0.0.1:8765/ — run ./run.sh first (file:// cannot call the download API).";
+      statusEl.classList.add("error");
+      submitBtn.disabled = true;
+    }
+
+    function setStatus(msg, type = "") {
+      statusEl.textContent = msg;
+      statusEl.className = "status" + (type ? " " + type : "");
+    }
+
+    function playLocal(playUrl, filename, provider) {
+      playerBox.classList.remove("empty");
+      playerBox.innerHTML = "";
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.src = playUrl + "?t=" + Date.now();
+      playerBox.appendChild(video);
+      video.play().catch(() => {});
+      setStatus("Playing local file", "ok");
+      metaEl.textContent = `Provider: ${provider} · File: downloads/${filename}`;
+    }
+
+    async function downloadAndPlay(url) {
+      submitBtn.disabled = true;
+      setStatus("");
+      metaEl.textContent = "";
+      playerBox.classList.add("empty");
+      playerBox.innerHTML = "<span><span class=\"spinner\"></span>Downloading via Python…</span>";
+
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          playerBox.innerHTML = "<span>Download failed</span>";
+          setStatus(data.error || "Download failed", "error");
+          return;
+        }
+
+        playLocal(data.playUrl, data.filename, data.provider);
+      } catch (err) {
+        playerBox.innerHTML = "<span>Could not reach server</span>";
+        setStatus("Is ./run.sh running? Start the server, then open http://127.0.0.1:8765/", "error");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      downloadAndPlay(urlInput.value.trim());
+    });
+
+    const preset = new URLSearchParams(location.search).get("url");
+    if (preset && location.protocol !== "file:") {
+      urlInput.value = preset;
+      downloadAndPlay(preset);
+    }
+  </script>
+</body>
+</html>
