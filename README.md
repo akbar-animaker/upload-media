@@ -1,20 +1,23 @@
-# Universal Video Downloader
+# upload-media
 
-Download videos from Loom, Vimeo, Zoom, Dropbox, Wistia, direct MP4/HLS, and many other hosts.
+Universal video downloader with a local web UI — paste a URL, download via Python, play from your machine.
+
+Supports Loom, Vimeo, Zoom, Dropbox, Wistia, Vidyard, Brightcove, JW Player, Rumble, Twitch, Facebook, LinkedIn, Twitter/X, Riverside, StreamYard, Vmaker, direct MP4/HLS, and more.
 
 ## Requirements
 
 - **Python 3.10+** (recommended) or 3.9 with the included compatibility fix
-- **ffmpeg** (for HLS/DASH merges) — install via Homebrew: `brew install ffmpeg`
+- **ffmpeg** (for HLS/DASH merges) — `brew install ffmpeg`
 
 ## Quick start (web UI — recommended)
 
 ```bash
-cd "/path/to/download (1)"
+git clone https://github.com/akbar-animaker/upload-media.git
+cd upload-media
 ./run.sh
 ```
 
-Browser opens at **http://127.0.0.1:8765/** — paste a URL, click **Download & Play**. Python saves the file to `downloads/` and the page plays it locally.
+Browser opens at **http://127.0.0.1:8765/** — paste a URL, click **Download & Play**. Files save to `downloads/` and play locally.
 
 ## CLI (optional)
 
@@ -23,7 +26,7 @@ Browser opens at **http://127.0.0.1:8765/** — paste a URL, click **Download & 
 ./run.sh --list-providers
 ```
 
-## Usage
+## Options
 
 ```bash
 python download_video.py <URL> [options]
@@ -42,3 +45,7 @@ python download_video.py <URL> [options]
 | `ModuleNotFoundError: requests` or `yt_dlp` | Run `pip install -r requirements.txt` inside your venv |
 | `pyenv: shell integration not enabled` | Use `pyenv local 3.10.12` in this folder, or `python3.10` directly |
 | HLS download fails | Install ffmpeg: `brew install ffmpeg` |
+
+## License
+
+MIT — see [LICENSE](LICENSE).
