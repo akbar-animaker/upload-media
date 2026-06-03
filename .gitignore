@@ -4,6 +4,9 @@ downloads/
 .DS_Store
 *.ytdl
 
+# Real cookies are secrets — never commit them (template is cookies.example.txt)
+cookies.txt
+
 # Python
 __pycache__/
 *.py[cod]

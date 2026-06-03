@@ -19,6 +19,40 @@ cd upload-media
 
 Browser opens at **http://127.0.0.1:8765/** — paste a URL, click **Download & Play**. Files save to `downloads/` and play locally.
 
+## Run with Docker
+
+```bash
+git clone https://github.com/akbar-animaker/upload-media.git
+cd upload-media
+
+# Optional: enable private/login-gated videos (see "Cookies" below)
+cp cookies.example.txt cookies.txt   # then paste your exported cookies in
+
+docker compose up --build
+```
+
+Open **http://localhost:8765** — paste a URL and download. Files land in `./downloads/` on your host (mounted into the container). ffmpeg is included in the image.
+
+Run the CLI inside the same image:
+
+```bash
+docker compose run --rm downloader \
+  python download_video.py "https://www.loom.com/share/YOUR_ID" \
+  -o /app/downloads --cookies /cookies/cookies.txt
+```
+
+### Cookies (private / authenticated videos)
+
+To download videos behind a login (private Zoom recordings, gated Vimeo, logged-in Twitter/X, LinkedIn, etc.), supply a Netscape-format `cookies.txt`:
+
+1. `cp cookies.example.txt cookies.txt`
+2. Export your real cookies into `cookies.txt` from a logged-in browser session — e.g. the "Get cookies.txt LOCALLY" browser extension, or `yt-dlp --cookies-from-browser chrome --cookies cookies.txt <url>`.
+3. Run normally. Docker Compose mounts `cookies.txt` (read-only) and both the web UI and CLI pick it up automatically.
+
+> `cookies.txt` is gitignored — it grants access to your logged-in accounts, so keep it private and never commit it. An empty cookie file is fine for public videos.
+
+The web server reads cookies from the path in the `COOKIES_FILE` env var (default `/cookies/cookies.txt` in Docker). Without Docker, set it yourself: `COOKIES_FILE=cookies.txt python server.py`.
+
 ## CLI (optional)
 
 ```bash

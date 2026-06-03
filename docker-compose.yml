@@ -1,0 +1,19 @@
+services:
+  downloader:
+    build: .
+    image: universal-video-downloader
+    container_name: video-downloader
+    ports:
+      - "8765:8765"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8765
+      # Cookies enable downloads of private/authenticated videos through the web UI.
+      COOKIES_FILE: /cookies/cookies.txt
+    volumes:
+      # Downloaded videos land here on the host so you can keep/play them.
+      - ./downloads:/app/downloads
+      # Mount your Netscape-format cookies file (read-only). Optional —
+      # remove this line if you only download public videos.
+      - ./cookies.txt:/cookies/cookies.txt:ro
+    restart: unless-stopped

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
 import re
 import sys
 import webbrowser
@@ -18,8 +19,23 @@ from video_downloader import DownloadOptions, ProviderRegistry
 ROOT = Path(__file__).resolve().parent
 DOWNLOADS = ROOT / "downloads"
 PLAYER_HTML = ROOT / "player.html"
-HOST = "127.0.0.1"
-PORT = 8765
+
+# Configurable via environment so the same code runs locally and in Docker.
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8765"))
+
+
+def _cookies_file() -> Path | None:
+    """Return the cookies file path if one is configured and present.
+
+    Set COOKIES_FILE (e.g. to a mounted /cookies/cookies.txt in Docker) to
+    enable authenticated downloads through the web UI.
+    """
+    raw = os.environ.get("COOKIES_FILE", "").strip()
+    if not raw:
+        return None
+    path = Path(raw).expanduser()
+    return path if path.is_file() else None
 
 
 class AppHandler(BaseHTTPRequestHandler):
@@ -149,6 +165,7 @@ class AppHandler(BaseHTTPRequestHandler):
         options = DownloadOptions(
             output_dir=DOWNLOADS.resolve(),
             quality=quality,
+            cookies_file=_cookies_file(),
         )
 
         registry = ProviderRegistry.default()
@@ -186,19 +203,26 @@ class AppHandler(BaseHTTPRequestHandler):
 
 def main() -> int:
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
-    url = f"http://{HOST}:{PORT}/"
+
+    # When bound to all interfaces (e.g. in Docker) the browser lives on the
+    # host, so advertise localhost and don't try to launch a browser.
+    in_container = HOST in ("0.0.0.0", "::")
+    display_host = "localhost" if in_container else HOST
+    url = f"http://{display_host}:{PORT}/"
 
     server = HTTPServer((HOST, PORT), AppHandler)
     print("Universal Video Downloader — Web UI")
     print("─" * 36)
     print(f"  Open: {url}")
     print(f"  Downloads folder: {DOWNLOADS}")
+    print(f"  Cookies: {_cookies_file() or 'none (set COOKIES_FILE for private videos)'}")
     print("  Press Ctrl+C to stop\n")
 
-    try:
-        webbrowser.open(url)
-    except Exception:
-        pass
+    if not in_container:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
 
     try:
         server.serve_forever()

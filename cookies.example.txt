@@ -1,0 +1,23 @@
+# Netscape HTTP Cookie File
+# https://curl.se/docs/http-cookies.html
+#
+# This is a TEMPLATE. To download private / login-gated videos (private Zoom
+# recordings, gated Vimeo, logged-in Twitter/X, LinkedIn, etc.):
+#
+#   1. Copy this file:   cp cookies.example.txt cookies.txt
+#   2. Export your real cookies into cookies.txt from a logged-in browser
+#      session, in this Netscape format. Easiest options:
+#        - Browser extension "Get cookies.txt LOCALLY" (Chrome/Firefox), or
+#        - yt-dlp:  yt-dlp --cookies-from-browser chrome --cookies cookies.txt <url>
+#   3. Run the app — docker-compose mounts cookies.txt automatically, and the
+#      web UI / CLI will use it.
+#
+# Format (tab-separated, one cookie per line):
+#   domain          flag   path   secure   expiration   name        value
+#
+# Example (placeholder values — replace with your own real cookies):
+#.vimeo.com         TRUE   /      TRUE     1999999999   vuid        REPLACE_ME
+#.zoom.us           TRUE   /      TRUE     1999999999   _zm_ssid    REPLACE_ME
+#
+# Lines starting with '#' are comments and are ignored.
+# Keep this file private — cookies grant access to your logged-in accounts.
